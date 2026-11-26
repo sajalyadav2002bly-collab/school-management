@@ -1,0 +1,943 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sunrise School Manager</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Concept: a registrar's desk. A navy binder-spine sidebar floats beside white ledger panels;
+   pencil yellow marks the one thing to act on. IDs, roll numbers and receipts are set in mono. */
+:root{
+  --font-display:'Familjen Grotesk','Segoe UI',system-ui,sans-serif;
+  --font-body:'Public Sans','Segoe UI',system-ui,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  --bg:#EEF1F7; --surface:#FFFFFF; --surface-2:#F5F7FB; --ink:#14203A; --muted:#566280; --line:#DAE0EC;
+  --spine:#14203A; --spine-2:#1D2B50; --spine-ink:#E9EDF8; --spine-muted:#9CA8C6; --spine-line:#22305A;
+  --accent:#F2B31B; --accent-ink:#14203A; --bar:#2D4DAA; --focus:#2D4DAA;
+  --ok:#17794E; --ok-bg:#DDF2E7; --warn:#8F5600; --warn-bg:#FBEBC6; --bad:#B3261E; --bad-bg:#FADFDC;
+  --shadow:0 1px 2px rgba(20,32,58,.06),0 10px 28px rgba(20,32,58,.07);
+  --scrim:rgba(14,22,40,.55);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1322; --surface:#161F35; --surface-2:#1B2641; --ink:#E7EBF6; --muted:#9AA5C1; --line:#27324E;
+    --spine:#090E1B; --spine-2:#121B33; --spine-ink:#E7EBF6; --spine-muted:#8D99B8; --spine-line:#1B2644;
+    --accent:#F2B31B; --accent-ink:#14203A; --bar:#7C9BFF; --focus:#9DB4FF;
+    --ok:#5AD19A; --ok-bg:#16382B; --warn:#F2B14A; --warn-bg:#3B2D10; --bad:#FF8B82; --bad-bg:#40201F;
+    --shadow:0 0 0 rgba(0,0,0,0); --scrim:rgba(0,0,0,.65);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1322; --surface:#161F35; --surface-2:#1B2641; --ink:#E7EBF6; --muted:#9AA5C1; --line:#27324E;
+  --spine:#090E1B; --spine-2:#121B33; --spine-ink:#E7EBF6; --spine-muted:#8D99B8; --spine-line:#1B2644;
+  --accent:#F2B31B; --accent-ink:#14203A; --bar:#7C9BFF; --focus:#9DB4FF;
+  --ok:#5AD19A; --ok-bg:#16382B; --warn:#F2B14A; --warn-bg:#3B2D10; --bad:#FF8B82; --bad-bg:#40201F;
+  --shadow:0 0 0 rgba(0,0,0,0); --scrim:rgba(0,0,0,.65);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-body);
+  padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+html.lock{overflow:hidden}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+.mono{font-family:var(--font-mono);font-size:.92em;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mt{margin-top:16px}
+.hint{color:var(--muted);font-size:13.5px;margin-top:4px}
+.fine{color:var(--muted);font-size:12.5px;text-align:center}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 15px;border-radius:9px;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.pri:hover{filter:brightness(.95)}
+.btn.dng{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.btn.sm{min-height:32px;padding:4px 11px;font-size:13px}
+.btn.wide{width:100%}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.link{background:none;border:0;padding:0;color:var(--ink);font-weight:600;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.link:hover{text-decoration-color:var(--accent)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-height:40px;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--focus)}
+textarea{font-family:var(--font-mono);font-size:13px;resize:vertical}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.span2{grid-column:1/-1}
+.err{color:var(--bad);font-size:13.5px;margin-top:10px;display:flex;flex-direction:column;gap:2px}
+.err:empty{display:none}
+.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:18px}
+
+/* badges, meters */
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;line-height:1.6;white-space:nowrap}
+.b-ok{background:var(--ok-bg);color:var(--ok)}
+.b-warn{background:var(--warn-bg);color:var(--warn)}
+.b-bad{background:var(--bad-bg);color:var(--bad)}
+.b-mute{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.meter{height:8px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;min-width:60px}
+.meter i{display:block;height:100%;background:var(--bar);border-radius:99px}
+
+/* login */
+.login{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;
+  min-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.hero{background:var(--spine);color:var(--spine-ink);border-radius:20px;padding:clamp(22px,4vw,48px);display:flex;flex-direction:column;justify-content:space-between;gap:32px;
+  background-image:repeating-linear-gradient(to bottom,transparent 0 31px,var(--spine-line) 31px 32px)}
+.hero h1{font-weight:700;font-size:clamp(32px,5vw,54px);line-height:1.05;letter-spacing:-.025em}
+.lede{margin-top:16px;max-width:46ch;color:var(--spine-muted);font-size:16px}
+.brandrow{display:flex;align-items:center;gap:12px;font:600 18px var(--font-display)}
+.crest{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--accent);color:var(--accent-ink);flex:none}
+.register{background:var(--spine-2);border:1px solid var(--spine-line);border-radius:14px;padding:14px 16px;max-width:460px}
+.reg-h{display:flex;justify-content:space-between;gap:12px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--spine-muted);margin-bottom:8px}
+.reg-r{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--spine-line)}
+.reg-r .mono{color:var(--spine-muted)}
+.reg-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cells{display:flex;gap:4px}
+.cells i{font:500 11px var(--font-mono);font-style:normal;width:22px;height:22px;border-radius:5px;display:grid;place-items:center}
+.cells .p{background:rgba(123,220,174,.16);color:#7BDCAE}
+.cells .a{background:rgba(255,154,146,.18);color:#FF9A92}
+.cells .l{background:rgba(245,196,107,.18);color:#F5C46B}
+.signin{display:grid;place-items:center}
+.signin-card{width:100%;max-width:400px;display:flex;flex-direction:column;gap:14px;padding:26px}
+
+/* shell */
+.shell{display:grid;grid-template-columns:244px minmax(0,1fr);gap:20px;align-items:start}
+.spine{position:sticky;top:16px;background:var(--spine);color:var(--spine-ink);border-radius:18px;padding:16px 12px;display:flex;flex-direction:column;gap:18px;
+  max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto}
+.spine .brandrow{padding:4px 6px;font-size:16px;line-height:1.2}
+.spine small{display:block;color:var(--spine-muted);font:400 12px var(--font-body)}
+#nav{display:flex;flex-direction:column;gap:3px}
+.nv{display:flex;align-items:center;gap:11px;border:0;background:none;padding:10px 12px;border-radius:10px;color:var(--spine-muted);font-weight:500;cursor:pointer;text-align:left;white-space:nowrap}
+.nv:hover{background:var(--spine-2);color:var(--spine-ink)}
+.nv[aria-current="page"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.who{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--spine-line);padding:14px 6px 2px}
+.who strong{font-weight:600;font-size:14px}
+.who .btn{background:none;border-color:var(--spine-line);color:var(--spine-ink);min-height:34px;padding:4px 12px;font-size:13px}
+.who .btn:hover{background:var(--spine-2)}
+main{min-width:0;outline:none}
+
+/* page pieces */
+.vhead{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:flex-end;margin-bottom:18px}
+.vhead h1{font-size:clamp(25px,3.4vw,32px);font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--muted);margin-top:4px}
+.vact{display:flex;flex-wrap:wrap;gap:10px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.panel.flush{padding:0;overflow:hidden}
+.panel h2{font-size:17px;font-weight:600}
+.narrow{max-width:560px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.grid2.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.tile{background:var(--surface);padding:16px 18px;min-width:0}
+.tile .k{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tile .v{font:700 30px/1.15 var(--font-display);letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
+.tile .s{font-size:13px;color:var(--muted);margin-top:2px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;padding:14px;border-bottom:1px solid var(--line)}
+.bar .grow{flex:1 1 240px;min-width:0}
+.bar .field,.bar>div{min-width:0}
+.bar select{min-width:150px}
+.sumrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.sumrow .state{margin-left:auto;font-size:13px;color:var(--muted)}
+.crow{display:grid;grid-template-columns:48px minmax(60px,1fr) auto;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.crow:first-of-type{border-top:0}
+.cname{font-weight:600}
+.cval{font-size:12.5px;white-space:nowrap;color:var(--muted)}
+.prow{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.prow small{display:block;color:var(--muted);font-size:12.5px}
+.amt{font:600 15px var(--font-mono);font-variant-numeric:tabular-nums}
+.notice{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;padding:10px 0;border-top:1px solid var(--line)}
+.notice time{font:500 12.5px var(--font-mono);color:var(--muted)}
+.panel>h2+*{margin-top:10px}
+.empty{padding:34px 18px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);font:600 16px var(--font-display);margin-bottom:4px}
+.tscroll{overflow-x:auto}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tabs button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:7px 15px;font-weight:600;font-size:13.5px;cursor:pointer;color:var(--muted)}
+.tabs button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+
+/* tables */
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl caption{text-align:left}
+.tbl th{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface-2);white-space:nowrap}
+.tbl td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl tbody tr[data-act]{cursor:pointer}
+.tbl tbody tr:hover{background:var(--surface-2)}
+.tbl .num,.tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl tfoot td{font-weight:600;background:var(--surface-2)}
+.tbl input.mk{width:64px;min-height:34px;padding:4px 8px;text-align:right;font-family:var(--font-mono)}
+.rowact{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+
+/* attendance */
+.arow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+.arow:last-child{border-bottom:0}
+.arow .roll{color:var(--muted)}
+.arow .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:var(--surface);color:var(--muted);font:600 13px var(--font-mono);padding:6px 14px;min-width:46px;min-height:40px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"].P{background:var(--ok-bg);color:var(--ok)}
+.seg button[aria-pressed="true"].A{background:var(--bad-bg);color:var(--bad)}
+.seg button[aria-pressed="true"].L{background:var(--warn-bg);color:var(--warn)}
+.legend{padding:10px 16px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);background:var(--surface-2)}
+
+/* chart */
+.chart{width:100%;height:auto;display:block;margin-top:8px}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chart .ax{fill:var(--muted);font:500 11px var(--font-body)}
+.chart .ax2{fill:var(--muted);font:400 10.5px var(--font-mono)}
+.chart .val{fill:var(--ink);font:600 11px var(--font-mono)}
+.chart .bar{fill:var(--bar)}
+.chart .bar.hi{fill:var(--accent)}
+
+/* modal, toast, key-value */
+.scrim{position:fixed;inset:0;background:var(--scrim);display:grid;place-items:center;z-index:50;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheet{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:100%;max-width:560px;max-height:100%;overflow:auto;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:rise .18s ease-out}
+.sheet.wide{max-width:680px}
+.sheet-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.sheet-h h2{font-size:20px}
+.x{border:0;background:var(--surface-2);width:34px;height:34px;border-radius:9px;font-size:20px;line-height:1;cursor:pointer;color:var(--muted)}
+@keyframes rise{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.kv{display:grid;grid-template-columns:minmax(90px,max-content) minmax(0,1fr);gap:8px 16px;margin:0 0 14px}
+.kv dt{color:var(--muted);font-size:13px}
+.kv dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.mini{width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:14px}
+.mini td,.mini th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+.mini th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.receipt{border:1px dashed var(--muted);border-radius:12px;padding:16px;background:var(--surface-2)}
+.rc-h{display:flex;justify-content:space-between;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;max-width:calc(100vw - 32px);
+  background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:11px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.toast.bad{background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad)}
+
+@media (max-width:1100px){
+  .grid2,.grid2.even{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:900px){
+  .login{grid-template-columns:minmax(0,1fr);min-height:0}
+  .hero{gap:24px}
+  .shell{grid-template-columns:minmax(0,1fr);gap:14px}
+  .spine{position:static;max-height:none;padding:12px;gap:10px;overflow:visible}
+  .spine .brandrow{order:1}
+  .who{order:2;border:0;padding:0;position:absolute;top:12px;right:12px}
+  .who div{display:none}
+  .spine{position:relative}
+  #nav{order:3;flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:2px}
+  .nv{padding:8px 12px}
+  .brandrow .sch-name{max-width:calc(100vw - 190px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media (max-width:720px){
+  .strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fgrid{grid-template-columns:minmax(0,1fr)}
+  .scrim{place-items:end center}
+  .sheet{border-radius:16px 16px 12px 12px}
+  .rt thead{display:none}
+  .rt tbody tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+  .rt tbody tr:last-child{border-bottom:0}
+  .rt td{display:flex;justify-content:space-between;align-items:center;gap:14px;border:0;padding:4px 14px;text-align:right}
+  .rt td::before{content:attr(data-l);color:var(--muted);font-size:12px;text-align:left;flex:none}
+  .rt td.nolabel::before{display:none}
+  .rt td.nolabel{justify-content:flex-end}
+  .rt tfoot{display:none}
+  .arow{padding:10px 12px;grid-template-columns:26px minmax(0,1fr)}
+  .arow .seg{grid-column:1/-1}
+  .arow .seg button{flex:1}
+  .notice{grid-template-columns:minmax(0,1fr);gap:2px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div id="login" class="login">
+  <section class="hero">
+    <div class="brandrow">
+      <span class="crest" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18h18M6.5 18a5.5 5.5 0 0111 0M12 5v3M4.6 9.6l2 2M19.4 9.6l-2 2"/></svg></span>
+      <span class="sch-name">Sunrise Public School</span>
+    </div>
+    <div>
+      <h1>One register for the whole school.</h1>
+      <p class="lede">Admissions, daily attendance, term fees and exam results in one place, ready for the front office, the staff room and the principal.</p>
+    </div>
+    <div class="register" aria-hidden="true">
+      <div class="reg-h"><span>Attendance · Class 8-A</span><span>Mon to Sat</span></div>
+      <div class="reg-r"><span class="mono">01</span><span class="reg-n">Krish Mehta</span><span class="cells"><i class="p">P</i><i class="p">P</i><i class="a">A</i><i class="p">P</i><i class="l">L</i><i class="p">P</i></span></div>
+      <div class="reg-r"><span class="mono">02</span><span class="reg-n">Navya Reddy</span><span class="cells"><i class="p">P</i><i class="p">P</i><i class="p">P</i><i class="p">P</i><i class="p">P</i><i class="p">P</i></span></div>
+      <div class="reg-r"><span class="mono">03</span><span class="reg-n">Rohan Chauhan</span><span class="cells"><i class="p">P</i><i class="l">L</i><i class="p">P</i><i class="a">A</i><i class="p">P</i><i class="p">P</i></span></div>
+    </div>
+  </section>
+  <section class="signin">
+    <form id="login-form" class="panel signin-card" data-form="login" novalidate>
+      <div>
+        <h2 id="l-title">Sign in</h2>
+        <p class="hint" id="l-hint">Use your school email and password.</p>
+      </div>
+      <div class="field"><label for="l-email">Email</label><input id="l-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+      <div class="field"><label for="l-pass">Password</label><input id="l-pass" name="pass" type="password" autocomplete="current-password"></div>
+      <div class="err" role="alert"></div>
+      <button class="btn pri wide" type="submit" id="l-submit">Sign in</button><p class="fine" style="margin-top:8px">Demo login: admin@sunriseschool.in · Admin@123</p>
+    </form>
+  </section>
+</div>
+
+<div id="app" class="shell" hidden>
+  <aside class="spine" aria-label="Main menu">
+    <div class="brandrow">
+      <span class="crest" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18h18M6.5 18a5.5 5.5 0 0111 0M12 5v3M4.6 9.6l2 2M19.4 9.6l-2 2"/></svg></span>
+      <div><span class="sch-name">Sunrise Public School</span><small id="sess">Session 2026–27</small></div>
+    </div>
+    <nav id="nav" aria-label="Sections"></nav>
+    <div class="who"><div><strong>Admin</strong><small id="who-mail">Principal’s office</small></div><button class="btn" data-act="logout">Sign out</button></div>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+
+<div id="modal" class="scrim" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title" tabindex="-1">
+    <div class="sheet-h"><h2 id="m-title"></h2><button class="x" data-act="close" aria-label="Close">×</button></div>
+    <div id="m-body"></div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var KEY='sunrise-sms-v1';
+var CLASSES=['6-A','7-A','8-A','9-A','10-A'];
+var SUBJECTS=['English','Hindi','Mathematics','Science','Social Science'];
+var EXAMS=['Unit Test 1','Unit Test 2','Half-Yearly'];
+var FEE={'6-A':12000,'7-A':13000,'8-A':14500,'9-A':16000,'10-A':18000};
+var TEACH_SUBJ=['English','Hindi','Mathematics','Science','Social Science','Computer Science','Physical Education','Art'];
+
+/* ---------- dates and money ---------- */
+var pad=function(n){return String(n).padStart(2,'0')};
+var iso=function(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+var parseISO=function(s){var p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
+var today=function(){return iso(new Date())};
+function lastSchoolDay(d){var x=new Date(d);while(x.getDay()===0)x.setDate(x.getDate()-1);return x}
+function schoolDays(end,n){var out=[],x=new Date(end);while(out.length<n){if(x.getDay()!==0)out.unshift(iso(x));x.setDate(x.getDate()-1)}return out}
+var fmtDate=function(s,o){return parseISO(s).toLocaleDateString('en-IN',o||{day:'numeric',month:'short',year:'numeric'})};
+var inr=function(n){return '₹'+Math.round(n).toLocaleString('en-IN')};
+var NOW=new Date();
+var WD=iso(lastSchoolDay(NOW));
+
+/* ---------- sample data ---------- */
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function seed(){
+  var r=rng(20261020);
+  var roster=[
+    ['6-A',[['Aarav Sharma','M'],['Diya Verma','F'],['Kabir Singh','M'],['Ananya Gupta','F'],['Vihaan Yadav','M'],['Ishita Mishra','F']]],
+    ['7-A',[['Reyansh Patel','M'],['Saanvi Joshi','F'],['Arjun Nair','M'],['Myra Iyer','F'],['Advait Kulkarni','M'],['Riya Das','F']]],
+    ['8-A',[['Krish Mehta','M'],['Navya Reddy','F'],['Rohan Chauhan','M'],['Tara Banerjee','F'],['Yash Tiwari','M'],['Kavya Pandey','F']]],
+    ['9-A',[['Dev Malhotra','M'],['Aditi Saxena','F'],['Harsh Agarwal','M'],['Pooja Kumari','F'],['Ayaan Khan','M'],['Simran Kaur','F']]],
+    ['10-A',[['Nikhil Rao','M'],['Meera Bhatt','F'],['Samar Ahuja','M'],['Anika Dubey','F'],['Tanvi Shah','F'],['Utkarsh Dwivedi','M']]]
+  ];
+  var gd=['Mr. Rakesh','Mr. Sunil','Mrs. Anita','Mrs. Meena','Mr. Vijay','Mr. Pradeep','Mrs. Kavita','Mr. Manoj','Mrs. Seema','Mr. Alok'];
+  var students=[],n=0;
+  roster.forEach(function(row,ci){row[1].forEach(function(p,k){
+    n++;
+    students.push({id:'s'+n,adm:'SPS-'+(1000+n),name:p[0],cls:row[0],roll:k+1,gender:p[1],
+      dob:(2015-ci)+'-'+pad(1+Math.floor(r()*12))+'-'+pad(1+Math.floor(r()*28)),
+      guardian:gd[Math.floor(r()*gd.length)]+' '+p[0].split(' ')[1],
+      phone:'98'+String(Math.floor(r()*1e8)).padStart(8,'0')});
+  })});
+  var teachers=[
+    {id:'t1',name:'Mrs. Sunita Rani',subject:'Mathematics',cls:'10-A',phone:'9810011223',qual:'M.Sc., B.Ed.'},
+    {id:'t2',name:'Mr. Rajesh Kumar',subject:'Science',cls:'9-A',phone:'9810044556',qual:'M.Sc., B.Ed.'},
+    {id:'t3',name:'Ms. Neha Kapoor',subject:'English',cls:'8-A',phone:'9810077889',qual:'M.A., B.Ed.'},
+    {id:'t4',name:'Mr. Amit Srivastava',subject:'Hindi',cls:'7-A',phone:'9810099001',qual:'M.A., B.Ed.'},
+    {id:'t5',name:'Mrs. Lata Menon',subject:'Social Science',cls:'6-A',phone:'9810012345',qual:'M.A., B.Ed.'},
+    {id:'t6',name:'Mr. Vikas Chaturvedi',subject:'Computer Science',cls:'',phone:'9810067890',qual:'MCA'}
+  ];
+  var days=schoolDays(lastSchoolDay(NOW),7),chronic={s8:[1,4],s19:[1,4]},attendance={};
+  days.forEach(function(d,di){
+    var rec={};
+    students.forEach(function(s){
+      if(d===WD&&(s.cls==='9-A'||s.cls==='10-A'))return;
+      var c='P',ch=chronic[s.id];
+      if(ch){if(ch.indexOf(di)>-1)c='A';else if(di===2)c='L'}
+      else{var x=r();c=x<0.06?'A':x<0.1?'L':'P'}
+      rec[s.id]=c;
+    });
+    if(Object.keys(rec).length)attendance[d]=rec;
+  });
+  var fees={},pays=[],modes=['UPI','Cash','UPI','Cheque','Card'];
+  students.forEach(function(s){
+    var total=FEE[s.cls],x=r(),paid=0;
+    if(x<0.5)paid=total;else if(x<0.78)paid=Math.round(total*(0.4+r()*0.3)/500)*500;
+    fees[s.id]={total:total,payments:[]};
+    if(paid>0){var d=new Date(NOW);d.setDate(d.getDate()-Math.floor(r()*40));pays.push({sid:s.id,date:iso(d),amount:paid,mode:modes[Math.floor(r()*modes.length)]})}
+  });
+  pays.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0}).forEach(function(p,i){
+    fees[p.sid].payments.push({id:'p'+(i+1),rcpt:'R26-'+String(i+1).padStart(4,'0'),date:p.date,amount:p.amount,mode:p.mode});
+  });
+  var results={};EXAMS.forEach(function(e){results[e]={}});
+  var ab={};students.forEach(function(s){ab[s.id]=42+r()*46});
+  students.forEach(function(s){
+    EXAMS.slice(0,2).forEach(function(e,ei){
+      if(e==='Unit Test 2'&&s.cls==='10-A')return;
+      results[e][s.id]=SUBJECTS.map(function(){return Math.max(15,Math.min(99,Math.round(ab[s.id]+(r()-0.5)*26+(ei?2:0))))});
+    });
+  });
+  return {v:1,students:students,teachers:teachers,attendance:attendance,fees:fees,results:results,
+    settings:{school:'Sunrise Public School',session:'2026–27'},seq:{stu:n+1,tch:7,pay:pays.length+1,rcpt:pays.length+1}};
+}
+function load(){
+  try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.v===1&&Array.isArray(o.students))return o}}catch(e){}
+  return seed();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var S=load();
+
+/* ---------- helpers ---------- */
+var stu=function(id){return S.students.find(function(s){return s.id===id})};
+var byClass=function(c){return S.students.filter(function(s){return s.cls===c}).sort(function(a,b){return a.roll-b.roll})};
+function attStats(id){
+  var p=0,a=0,l=0;
+  for(var d in S.attendance){var c=S.attendance[d][id];if(c==='P')p++;else if(c==='A')a++;else if(c==='L')l++}
+  var t=p+a+l;return {p:p,a:a,l:l,t:t,pct:t?((p+l)/t*100):null};
+}
+function dayPct(d){
+  var rec=S.attendance[d];if(!rec)return null;
+  var ids=Object.keys(rec).filter(stu);if(!ids.length)return null;
+  return ids.filter(function(i){return rec[i]!=='A'}).length/ids.length*100;
+}
+function feeOf(id){
+  var f=S.fees[id]||{total:0,payments:[]};
+  var paid=f.payments.reduce(function(x,p){return x+p.amount},0);
+  var due=Math.max(0,f.total-paid);
+  return {total:f.total,paid:paid,due:due,status:due===0?'Paid':paid===0?'Unpaid':'Partial',payments:f.payments};
+}
+var gradeOf=function(p){return p>=91?'A1':p>=81?'A2':p>=71?'B1':p>=61?'B2':p>=51?'C1':p>=41?'C2':p>=33?'D':'E'};
+function resultRows(exam,cls){
+  var rows=byClass(cls).map(function(s){
+    var m=(S.results[exam]||{})[s.id];
+    if(!m)return {s:s,m:null};
+    var tot=m.reduce(function(a,b){return a+b},0),pct=tot/SUBJECTS.length;
+    return {s:s,m:m,tot:tot,pct:pct,pass:m.every(function(x){return x>=33}),grade:gradeOf(pct)};
+  });
+  var rank=0,prev=null;
+  rows.filter(function(r){return r.m}).sort(function(a,b){return b.tot-a.tot}).forEach(function(r,i){if(r.tot!==prev){rank=i+1;prev=r.tot}r.rank=rank});
+  return rows;
+}
+var badgeFee=function(st){return '<span class="badge '+(st==='Paid'?'b-ok':st==='Partial'?'b-warn':'b-bad')+'">'+st+'</span>'};
+var greet=function(){var h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening'};
+
+/* ---------- ui state ---------- */
+var UI={view:'dashboard',stu:{q:'',cls:'all'},fee:{q:'',cls:'all',st:'all'},
+  att:{cls:'6-A',date:WD,draft:{},dirty:false},res:{exam:'Unit Test 1',cls:'6-A',edit:false,draft:{}},rep:{tab:'strength',exam:'Unit Test 1'}};
+var NAV=[['dashboard','Dashboard'],['students','Students'],['teachers','Teachers'],['attendance','Attendance'],['fees','Fees'],['results','Results'],['reports','Reports'],['settings','Settings']];
+var ICON={
+  dashboard:'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
+  students:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.2 3.2 0 010 6M18 14.4c2 .7 3.5 2.5 3.5 5.6',
+  teachers:'M3 5h18v10H3zM8 19h8M12 15v4M7 9h6',
+  attendance:'M5 5h14v15H5zM5 9.5h14M9 3v4M15 3v4M9.5 14.5l2 2 3.5-3.8',
+  fees:'M7 5h10M7 9h10M7 5c5 0 7 1.8 7 4s-2 4-7 4l7 6',
+  results:'M5 20v-9M12 20V4M19 20v-6',
+  reports:'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',
+  settings:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4'
+};
+var ico=function(n){return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+ICON[n]+'"/></svg>'};
+var vhead=function(t,sub,act,subId){return '<header class="vhead"><div><h1>'+t+'</h1>'+(sub?'<p class="sub"'+(subId?' id="'+subId+'"':'')+'>'+sub+'</p>':'')+'</div><div class="vact">'+(act||'')+'</div></header>'};
+var fld=function(id,label,ctl,cls){return '<div class="field'+(cls?' '+cls:'')+'"><label for="'+id+'">'+label+'</label>'+ctl+'</div>'};
+var inp=function(id,name,val,attrs,type){return '<input id="'+id+'" name="'+name+'" type="'+(type||'text')+'" value="'+esc(val)+'" '+(attrs||'')+'>'};
+var sel=function(id,name,opts,val,attrs){return '<select id="'+id+'" name="'+name+'" '+(attrs||'')+'>'+opts.map(function(o){var v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return '<option value="'+esc(v)+'"'+(String(v)===String(val)?' selected':'')+'>'+esc(l)+'</option>'}).join('')+'</select>'};
+var clsOpts=function(v,all){return sel('','',(all?[['all','All classes']]:[]).concat(CLASSES.map(function(c){return [c,'Class '+c]})),v).replace(/<select[^>]*>/,'').replace('</select>','')};
+
+/* ---------- toast, modal ---------- */
+var toastT;
+function toast(msg,kind){var t=$('#toast');t.textContent=msg;t.className='toast'+(kind==='bad'?' bad':'');t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},kind==='bad'?4200:2600)}
+var lastFocus=null;
+function openModal(title,html,wide){
+  lastFocus=document.activeElement;
+  $('#m-title').textContent=title;$('#m-body').innerHTML=html;
+  $('#sheet').className='sheet'+(wide?' wide':'');
+  $('#modal').hidden=false;document.documentElement.classList.add('lock');
+  setTimeout(function(){var f=$('#m-body input:not([type=hidden]),#m-body select,#m-body textarea');(f||$('#sheet')).focus()},30);
+}
+function closeModal(){$('#modal').hidden=true;document.documentElement.classList.remove('lock');if(lastFocus&&lastFocus.focus&&document.contains(lastFocus))lastFocus.focus()}
+function showErr(f,list){var b=f.querySelector('.err');b.innerHTML=list.map(function(x){return '<div>'+esc(x)+'</div>'}).join('')}
+function copyText(t,ok){
+  var done=function(){toast(ok||'Copied to clipboard')};
+  var fail=function(){
+    openModal('Copy manually','<p class="hint">Your browser blocked automatic copying. Select the text below and copy it.</p><textarea id="manual-copy" readonly rows="10" style="margin-top:10px">'+esc(t)+'</textarea>');
+    setTimeout(function(){var ta=$('#manual-copy');if(ta){ta.focus();ta.select()}},40);
+  };
+  try{navigator.clipboard.writeText(t).then(done,fail)}catch(e){fail()}
+}
+
+/* ---------- chart ---------- */
+function barChart(items){
+  var W=520,H=214,L=34,R=8,T=18,B=42,iw=W-L-R,ih=H-T-B,n=items.length,step=iw/n,bw=Math.min(46,step*0.58),g='';
+  [0,50,100].forEach(function(t){var y=T+ih-ih*t/100;g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" class="gl"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end" class="ax">'+t+'</text>'});
+  items.forEach(function(it,i){
+    var cx=L+step*i+step/2;
+    if(it.v==null){g+='<text x="'+cx+'" y="'+(T+ih-6)+'" text-anchor="middle" class="ax">no data</text>'}
+    else{var h=Math.max(2,ih*it.v/100),y=T+ih-h;g+='<rect x="'+(cx-bw/2)+'" y="'+y+'" width="'+bw+'" height="'+h+'" rx="3" class="bar'+(it.hi?' hi':'')+'"/><text x="'+cx+'" y="'+(y-6)+'" text-anchor="middle" class="val">'+Math.round(it.v)+'%</text>'}
+    g+='<text x="'+cx+'" y="'+(H-22)+'" text-anchor="middle" class="ax">'+esc(it.label)+'</text><text x="'+cx+'" y="'+(H-8)+'" text-anchor="middle" class="ax2">'+esc(it.sub)+'</text>';
+  });
+  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Share of marked students present on each of the last six school days">'+g+'</svg>';
+}
+var meter=function(p,label){return '<div class="meter" role="img" aria-label="'+esc(label)+'"><i style="width:'+Math.max(0,Math.min(100,p))+'%"></i></div>'};
+
+/* ---------- views ---------- */
+function viewDashboard(){
+  var rec=S.attendance[WD]||{};
+  var ids=Object.keys(rec).filter(stu),pres=ids.filter(function(i){return rec[i]!=='A'}).length;
+  var pending=CLASSES.filter(function(c){return !byClass(c).some(function(s){return rec[s.id]})});
+  var billed=0,coll=0;S.students.forEach(function(s){var f=feeOf(s.id);billed+=f.total;coll+=f.paid});
+  var dayLabel=WD===today()?'today':fmtDate(WD,{day:'numeric',month:'short'});
+  var items=schoolDays(parseISO(WD),6).map(function(d){var dt=parseISO(d);return {label:dt.toLocaleDateString('en-IN',{weekday:'short'}),sub:String(dt.getDate()),v:dayPct(d),hi:d===WD}});
+  var classRows=CLASSES.map(function(c){
+    var m=byClass(c).filter(function(s){return rec[s.id]});
+    if(!m.length)return '<div class="crow"><span class="cname">'+c+'</span><span><span class="badge b-mute">Not marked</span></span><button class="btn sm" data-act="goto-att" data-arg="'+c+'">Mark now</button></div>';
+    var p=m.filter(function(s){return rec[s.id]!=='A'}).length;
+    return '<div class="crow"><span class="cname">'+c+'</span>'+meter(p/m.length*100,'Class '+c+': '+p+' of '+m.length+' present')+'<span class="cval mono">'+p+'/'+m.length+'</span></div>';
+  }).join('');
+  var feeRows=CLASSES.map(function(c){
+    var b=0,p=0;byClass(c).forEach(function(s){var f=feeOf(s.id);b+=f.total;p+=Math.min(f.paid,f.total)});
+    return '<div class="crow"><span class="cname">'+c+'</span>'+meter(b?p/b*100:0,'Class '+c+': '+inr(p)+' of '+inr(b)+' collected')+'<span class="cval mono">'+inr(p)+' / '+inr(b)+'</span></div>';
+  }).join('');
+  var recent=[];S.students.forEach(function(s){feeOf(s.id).payments.forEach(function(p){recent.push({s:s,p:p})})});
+  recent.sort(function(a,b){return a.p.date<b.p.date?1:a.p.date>b.p.date?-1:b.p.rcpt.localeCompare(a.p.rcpt)});
+  var recentHTML=recent.slice(0,5).map(function(x){return '<div class="prow"><div><b>'+esc(x.s.name)+'</b><small>'+x.s.cls+' · '+x.p.mode+' · '+fmtDate(x.p.date,{day:'numeric',month:'short'})+' · <span class="mono">'+x.p.rcpt+'</span></small></div><div class="amt">'+inr(x.p.amount)+'</div></div>'}).join('')||'<div class="empty"><strong>No payments yet</strong>Collected fees will appear here.</div>';
+  return vhead(greet()+', Admin',fmtDate(today(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · Session '+esc(S.settings.session))
+  +'<section class="strip" aria-label="Summary">'
+  +'<div class="tile"><div class="k">Students</div><div class="v">'+S.students.length+'</div><div class="s">in '+CLASSES.length+' classes</div></div>'
+  +'<div class="tile"><div class="k">Teachers</div><div class="v">'+S.teachers.length+'</div><div class="s">'+S.teachers.filter(function(t){return t.cls}).length+' are class teachers</div></div>'
+  +'<div class="tile"><div class="k">Present '+dayLabel+'</div><div class="v">'+(ids.length?Math.round(pres/ids.length*100)+'%':'–')+'</div><div class="s">'+(ids.length?pres+' of '+ids.length+' marked':'No register yet')+(pending.length?' · '+pending.length+' class'+(pending.length>1?'es':'')+' pending':'')+'</div></div>'
+  +'<div class="tile"><div class="k">Fees collected</div><div class="v">'+inr(coll)+'</div><div class="s">'+inr(Math.max(0,billed-coll))+' still due of '+inr(billed)+'</div></div>'
+  +'</section>'
+  +'<div class="grid2"><section class="panel"><h2>Attendance, last 6 school days</h2><p class="hint">Share of marked students present or late.</p>'+barChart(items)+'</section>'
+  +'<section class="panel"><h2>Registers, '+dayLabel+'</h2>'+classRows+'</section></div>'
+  +'<div class="grid2 even"><section class="panel"><h2>Fee collection by class</h2>'+feeRows+'</section>'
+  +'<section class="panel"><h2>Recent payments</h2>'+recentHTML+'</section></div>'
+  +'<section class="panel" style="margin-top:16px"><h2>Notices</h2>'
+  +'<div class="notice"><time>24 Oct</time><span>Parent–teacher meeting for classes 6 to 10, 10:00 am to 1:00 pm.</span></div>'
+  +'<div class="notice"><time>31 Oct</time><span>Last date to pay Term 2 fees without a late charge.</span></div>'
+  +'<div class="notice"><time>16 Nov</time><span>Half-Yearly examinations begin. Datesheet goes on the notice board a week before.</span></div>'
+  +'</section>';
+}
+
+/* students */
+function studentTable(){
+  var q=UI.stu.q.trim().toLowerCase();
+  var list=S.students.filter(function(s){
+    if(UI.stu.cls!=='all'&&s.cls!==UI.stu.cls)return false;
+    return !q||(s.name+' '+s.adm+' '+s.guardian).toLowerCase().indexOf(q)>-1;
+  }).sort(function(a,b){return CLASSES.indexOf(a.cls)-CLASSES.indexOf(b.cls)||a.roll-b.roll});
+  if(!list.length)return '<div class="empty"><strong>No students match</strong>Try a different name or class, or add a new student.</div>';
+  return '<table class="tbl rt"><caption class="sr">Students</caption><thead><tr><th>Adm. no</th><th>Name</th><th>Class</th><th class="num">Roll</th><th>Guardian</th><th>Phone</th><th>Fees</th></tr></thead><tbody>'
+  +list.map(function(s){return '<tr data-act="open-student" data-id="'+s.id+'"><td data-l="Adm. no" class="mono">'+s.adm+'</td><td data-l="Name"><button class="link" data-act="open-student" data-id="'+s.id+'">'+esc(s.name)+'</button></td><td data-l="Class">'+s.cls+'</td><td data-l="Roll" class="num">'+s.roll+'</td><td data-l="Guardian">'+esc(s.guardian)+'</td><td data-l="Phone" class="mono">'+esc(s.phone)+'</td><td data-l="Fees">'+badgeFee(feeOf(s.id).status)+'</td></tr>'}).join('')
+  +'</tbody></table>';
+}
+function viewStudents(){
+  return vhead('Students',S.students.length+' enrolled across '+CLASSES.length+' classes','<button class="btn pri" data-act="add-student">Add student</button>','stu-sub')
+  +'<section class="panel flush"><div class="bar"><div class="grow"><label class="sr" for="stu-q">Search students</label><input id="stu-q" type="search" placeholder="Search by name, admission no. or guardian" data-in="stu-q" value="'+esc(UI.stu.q)+'" autocomplete="off"></div>'
+  +'<div><label class="sr" for="stu-cls">Class</label><select id="stu-cls" data-in="stu-cls">'+sel('','',[['all','All classes']].concat(CLASSES.map(function(c){return [c,'Class '+c]})),UI.stu.cls).replace(/^<select[^>]*>|<\/select>$/g,'')+'</select></div></div>'
+  +'<div class="tscroll" id="stu-list">'+studentTable()+'</div></section>';
+}
+function refreshStudents(){var l=$('#stu-list');if(l)l.innerHTML=studentTable();var s=$('#stu-sub');if(s)s.textContent=S.students.length+' enrolled across '+CLASSES.length+' classes'}
+function nextRoll(c){return byClass(c).reduce(function(m,s){return Math.max(m,s.roll)},0)+1}
+function studentForm(s){
+  var v=s||{cls:UI.stu.cls!=='all'?UI.stu.cls:'6-A',gender:'M'};
+  return '<form data-form="student" data-id="'+(s?s.id:'')+'" novalidate><div class="fgrid">'
+  +fld('sf-name','Full name',inp('sf-name','name',v.name||'','maxlength="60" autocomplete="off"'),'span2')
+  +fld('sf-cls','Class',sel('sf-cls','cls',CLASSES,v.cls))
+  +fld('sf-roll','Roll number',inp('sf-roll','roll',v.roll||nextRoll(v.cls),'inputmode="numeric" min="1" max="99"','number'))
+  +fld('sf-gender','Gender',sel('sf-gender','gender',[['M','Male'],['F','Female'],['O','Other']],v.gender))
+  +fld('sf-dob','Date of birth',inp('sf-dob','dob',v.dob||'','max="'+today()+'"','date'))
+  +fld('sf-guardian','Guardian name',inp('sf-guardian','guardian',v.guardian||'','maxlength="60" autocomplete="off"'))
+  +fld('sf-phone','Guardian mobile',inp('sf-phone','phone',v.phone||'','inputmode="numeric" maxlength="10" autocomplete="off"','tel'))
+  +'</div><div class="err" role="alert"></div><div class="actions"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri" type="submit">'+(s?'Save changes':'Add student')+'</button></div></form>';
+}
+function profileHTML(s){
+  var a=attStats(s.id),f=feeOf(s.id);
+  var ex=EXAMS.map(function(e){
+    var m=(S.results[e]||{})[s.id];if(!m)return '<tr><td>'+e+'</td><td colspan="3" class="muted">Not entered</td></tr>';
+    var t=m.reduce(function(x,y){return x+y},0),p=t/SUBJECTS.length;
+    return '<tr><td>'+e+'</td><td class="mono">'+t+'/500</td><td class="mono">'+p.toFixed(1)+'%</td><td>'+gradeOf(p)+'</td></tr>';
+  }).join('');
+  return '<dl class="kv"><dt>Admission no</dt><dd class="mono">'+s.adm+'</dd><dt>Class and roll</dt><dd>'+s.cls+' · Roll '+s.roll+'</dd><dt>Gender</dt><dd>'+({M:'Male',F:'Female',O:'Other'}[s.gender]||'')+'</dd><dt>Date of birth</dt><dd>'+fmtDate(s.dob)+'</dd><dt>Guardian</dt><dd>'+esc(s.guardian)+'</dd><dt>Mobile</dt><dd class="mono">'+esc(s.phone)+'</dd>'
+  +'<dt>Attendance</dt><dd>'+(a.t?a.pct.toFixed(1)+'% over '+a.t+' days ('+a.a+' absent)':'No register yet')+(a.t&&a.pct<75?' <span class="badge b-bad">Below 75%</span>':'')+'</dd>'
+  +'<dt>Fees</dt><dd>'+inr(f.paid)+' paid of '+inr(f.total)+' '+badgeFee(f.status)+'</dd></dl>'
+  +'<table class="mini"><thead><tr><th>Exam</th><th>Total</th><th>%</th><th>Grade</th></tr></thead><tbody>'+ex+'</tbody></table>'
+  +'<div class="actions" style="margin-top:6px"><button class="btn dng" data-act="del-student" data-id="'+s.id+'">Delete</button><button class="btn pri" data-act="edit-student" data-id="'+s.id+'">Edit details</button></div>';
+}
+
+/* teachers */
+function teacherTable(){
+  if(!S.teachers.length)return '<div class="empty"><strong>No teachers yet</strong>Add the first teacher to get started.</div>';
+  return '<table class="tbl rt"><caption class="sr">Teachers</caption><thead><tr><th>Name</th><th>Subject</th><th>Class teacher of</th><th>Phone</th><th>Qualification</th><th></th></tr></thead><tbody>'
+  +S.teachers.map(function(t){return '<tr><td data-l="Name"><b>'+esc(t.name)+'</b></td><td data-l="Subject">'+esc(t.subject)+'</td><td data-l="Class teacher of">'+(t.cls?t.cls:'<span class="muted">None</span>')+'</td><td data-l="Phone" class="mono">'+esc(t.phone)+'</td><td data-l="Qualification">'+esc(t.qual||'–')+'</td><td class="nolabel"><div class="rowact"><button class="btn sm" data-act="edit-teacher" data-id="'+t.id+'">Edit</button><button class="btn sm dng" data-act="del-teacher" data-id="'+t.id+'">Delete</button></div></td></tr>'}).join('')+'</tbody></table>';
+}
+function viewTeachers(){
+  return vhead('Teachers',S.teachers.length+' on staff','<button class="btn pri" data-act="add-teacher">Add teacher</button>','tch-sub')
+  +'<section class="panel flush"><div class="tscroll" id="tch-list">'+teacherTable()+'</div></section>';
+}
+function teacherForm(t){
+  var v=t||{subject:'Mathematics',cls:''};
+  return '<form data-form="teacher" data-id="'+(t?t.id:'')+'" novalidate><div class="fgrid">'
+  +fld('tf-name','Full name',inp('tf-name','name',v.name||'','maxlength="60" autocomplete="off"'),'span2')
+  +fld('tf-subj','Subject',sel('tf-subj','subject',TEACH_SUBJ,v.subject))
+  +fld('tf-cls','Class teacher of',sel('tf-cls','cls',[['','None']].concat(CLASSES.map(function(c){return [c,'Class '+c]})),v.cls))
+  +fld('tf-phone','Mobile',inp('tf-phone','phone',v.phone||'','inputmode="numeric" maxlength="10" autocomplete="off"','tel'))
+  +fld('tf-qual','Qualification',inp('tf-qual','qual',v.qual||'','maxlength="40" autocomplete="off"'))
+  +'</div><div class="err" role="alert"></div><div class="actions"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri" type="submit">'+(t?'Save changes':'Add teacher')+'</button></div></form>';
+}
+
+/* attendance */
+function loadDraft(){
+  var rec=S.attendance[UI.att.date]||{};UI.att.draft={};
+  byClass(UI.att.cls).forEach(function(s){if(rec[s.id])UI.att.draft[s.id]=rec[s.id]});
+  UI.att.dirty=false;
+}
+function attSum(){
+  var l=byClass(UI.att.cls),c={P:0,A:0,L:0,N:0};
+  l.forEach(function(s){var v=UI.att.draft[s.id];if(v)c[v]++;else c.N++});
+  var rec=S.attendance[UI.att.date]||{},saved=l.some(function(s){return rec[s.id]});
+  return '<span class="badge b-ok">Present '+c.P+'</span><span class="badge b-bad">Absent '+c.A+'</span><span class="badge b-warn">Late '+c.L+'</span><span class="badge b-mute">Not marked '+c.N+'</span><span class="state">'+(UI.att.dirty?'Unsaved changes':saved?'Saved for this date':'Not saved yet')+'</span>';
+}
+function attList(){
+  var l=byClass(UI.att.cls);
+  var sun=parseISO(UI.att.date).getDay()===0;
+  return '<div class="legend">'+fmtDate(UI.att.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · Class '+UI.att.cls+' · P present, A absent, L late'+(sun?' · <b>Sunday is a holiday</b>':'')+'</div>'
+  +l.map(function(s){
+    var v=UI.att.draft[s.id];
+    return '<div class="arow" data-row="'+s.id+'"><span class="mono roll">'+pad(s.roll)+'</span><span class="nm">'+esc(s.name)+'</span><div class="seg" role="group" aria-label="Attendance for '+esc(s.name)+'">'
+    +['P','A','L'].map(function(c){return '<button type="button" class="'+c+'" data-act="att-set" data-id="'+s.id+'" data-arg="'+c+'" aria-pressed="'+(v===c)+'" aria-label="'+({P:'Present',A:'Absent',L:'Late'}[c])+'" title="'+({P:'Present',A:'Absent',L:'Late'}[c])+'">'+c+'</button>'}).join('')
+    +'</div></div>';
+  }).join('');
+}
+function viewAttendance(){
+  return vhead('Attendance','Mark the daily register for one class.','<button class="btn" data-act="att-all">Mark all present</button><button class="btn pri" data-act="att-save">Save attendance</button>')
+  +'<section class="panel"><div class="filters">'
+  +fld('att-cls','Class',sel('att-cls','',CLASSES.map(function(c){return [c,'Class '+c]}),UI.att.cls,'data-in="att-cls"'))
+  +fld('att-date','Date',inp('att-date','',UI.att.date,'data-in="att-date" max="'+today()+'"','date'))
+  +'</div><div class="sumrow" id="att-sum">'+attSum()+'</div></section>'
+  +'<section class="panel flush mt" id="att-list">'+attList()+'</section>';
+}
+function refreshAtt(full){
+  var s=$('#att-sum');if(s)s.innerHTML=attSum();
+  if(full){var l=$('#att-list');if(l)l.innerHTML=attList()}
+}
+
+/* fees */
+function feeList(){
+  var q=UI.fee.q.trim().toLowerCase();
+  var list=S.students.filter(function(s){
+    if(UI.fee.cls!=='all'&&s.cls!==UI.fee.cls)return false;
+    if(UI.fee.st!=='all'&&feeOf(s.id).status!==UI.fee.st)return false;
+    return !q||(s.name+' '+s.adm).toLowerCase().indexOf(q)>-1;
+  }).sort(function(a,b){return CLASSES.indexOf(a.cls)-CLASSES.indexOf(b.cls)||a.roll-b.roll});
+  if(!list.length)return '<div class="empty"><strong>No fee records match</strong>Change the class or status filter.</div>';
+  return '<table class="tbl rt"><caption class="sr">Fee records</caption><thead><tr><th>Student</th><th>Class</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Due</th><th>Status</th><th></th></tr></thead><tbody>'
+  +list.map(function(s){var f=feeOf(s.id);return '<tr><td data-l="Student"><b>'+esc(s.name)+'</b> <span class="mono muted">'+s.adm+'</span></td><td data-l="Class">'+s.cls+'</td><td data-l="Total" class="num">'+inr(f.total)+'</td><td data-l="Paid" class="num">'+inr(f.paid)+'</td><td data-l="Due" class="num">'+inr(f.due)+'</td><td data-l="Status">'+badgeFee(f.status)+'</td><td class="nolabel"><div class="rowact">'+(f.payments.length?'<button class="btn sm" data-act="fee-history" data-id="'+s.id+'">Receipts</button>':'')+(f.due>0?'<button class="btn sm pri" data-act="fee-collect" data-id="'+s.id+'">Collect</button>':'')+'</div></td></tr>'}).join('')+'</tbody></table>';
+}
+function viewFees(){
+  var billed=0,coll=0,dues=0;
+  S.students.forEach(function(s){var f=feeOf(s.id);billed+=f.total;coll+=f.paid;if(f.due>0)dues++});
+  return vhead('Fees','Term 2 fees for session '+esc(S.settings.session))
+  +'<section class="strip" aria-label="Fee summary"><div class="tile"><div class="k">Billed</div><div class="v">'+inr(billed)+'</div><div class="s">'+S.students.length+' students</div></div>'
+  +'<div class="tile"><div class="k">Collected</div><div class="v">'+inr(coll)+'</div><div class="s">'+(billed?Math.round(coll/billed*100):0)+'% of billed</div></div>'
+  +'<div class="tile"><div class="k">Outstanding</div><div class="v">'+inr(Math.max(0,billed-coll))+'</div><div class="s">to be collected</div></div>'
+  +'<div class="tile"><div class="k">With dues</div><div class="v">'+dues+'</div><div class="s">of '+S.students.length+' students</div></div></section>'
+  +'<section class="panel flush mt"><div class="bar"><div class="grow"><label class="sr" for="fee-q">Search</label><input id="fee-q" type="search" placeholder="Search student or admission no." data-in="fee-q" value="'+esc(UI.fee.q)+'" autocomplete="off"></div>'
+  +'<div><label class="sr" for="fee-cls">Class</label><select id="fee-cls" data-in="fee-cls">'+sel('','',[['all','All classes']].concat(CLASSES.map(function(c){return [c,'Class '+c]})),UI.fee.cls).replace(/^<select[^>]*>|<\/select>$/g,'')+'</select></div>'
+  +'<div><label class="sr" for="fee-st">Status</label><select id="fee-st" data-in="fee-st">'+sel('','',[['all','Any status'],'Paid','Partial','Unpaid'],UI.fee.st).replace(/^<select[^>]*>|<\/select>$/g,'')+'</select></div></div>'
+  +'<div class="tscroll" id="fee-list">'+feeList()+'</div></section>';
+}
+function collectForm(s){
+  var f=feeOf(s.id);
+  return '<p class="hint" style="margin:-6px 0 14px">'+esc(s.name)+' · Class '+s.cls+' · Balance '+inr(f.due)+'</p><form data-form="collect" data-id="'+s.id+'" novalidate><div class="fgrid">'
+  +fld('cf-amt','Amount (₹)',inp('cf-amt','amount',f.due,'inputmode="numeric" min="1" max="'+f.due+'"','number'))
+  +fld('cf-mode','Payment mode',sel('cf-mode','mode',['UPI','Cash','Cheque','Card'],'UPI'))
+  +fld('cf-date','Payment date',inp('cf-date','date',today(),'max="'+today()+'"','date'),'span2')
+  +'</div><div class="err" role="alert"></div><div class="actions"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri" type="submit">Record payment</button></div></form>';
+}
+function receiptHTML(s,p){
+  var f=feeOf(s.id);
+  return '<div class="receipt"><div class="rc-h"><strong>'+esc(S.settings.school)+'</strong><span class="mono">'+p.rcpt+'</span></div><dl class="kv" style="margin:0"><dt>Student</dt><dd>'+esc(s.name)+' · '+s.adm+'</dd><dt>Class</dt><dd>'+s.cls+'</dd><dt>Date</dt><dd>'+fmtDate(p.date)+'</dd><dt>Received</dt><dd><b>'+inr(p.amount)+'</b> by '+p.mode+'</dd><dt>Balance due</dt><dd>'+inr(f.due)+'</dd></dl></div>'
+  +'<div class="actions"><button class="btn" data-act="copy-receipt" data-id="'+s.id+'" data-arg="'+p.id+'">Copy receipt</button><button class="btn pri" data-act="close">Done</button></div>';
+}
+function receiptText(s,p){var f=feeOf(s.id);return S.settings.school+'\nFee receipt '+p.rcpt+'\nDate: '+fmtDate(p.date)+'\nStudent: '+s.name+' ('+s.adm+'), Class '+s.cls+'\nReceived: '+inr(p.amount)+' by '+p.mode+'\nBalance due: '+inr(f.due)}
+function historyHTML(s){
+  var f=feeOf(s.id);
+  return '<table class="mini"><thead><tr><th>Receipt</th><th>Date</th><th>Mode</th><th>Amount</th><th></th></tr></thead><tbody>'
+  +f.payments.map(function(p){return '<tr><td class="mono">'+p.rcpt+'</td><td>'+fmtDate(p.date,{day:'numeric',month:'short'})+'</td><td>'+p.mode+'</td><td class="mono">'+inr(p.amount)+'</td><td><button class="btn sm" data-act="copy-receipt" data-id="'+s.id+'" data-arg="'+p.id+'">Copy</button></td></tr>'}).join('')
+  +'</tbody></table><p class="hint">Paid '+inr(f.paid)+' of '+inr(f.total)+'. Balance '+inr(f.due)+'.</p>';
+}
+
+/* results */
+function resBody(){
+  var R=UI.res,rows=resultRows(R.exam,R.cls),done=rows.filter(function(r){return r.m});
+  var head='<div class="tile" style="padding:0"></div>';
+  var avg=done.length?done.reduce(function(a,r){return a+r.pct},0)/done.length:null;
+  var passN=done.filter(function(r){return r.pass}).length;
+  var top=done.slice().sort(function(a,b){return a.rank-b.rank})[0];
+  var strip='<section class="strip" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="tile"><div class="k">Class average</div><div class="v">'+(avg==null?'–':avg.toFixed(1)+'%')+'</div><div class="s">'+done.length+' of '+rows.length+' entered</div></div>'
+    +'<div class="tile"><div class="k">Pass rate</div><div class="v">'+(done.length?Math.round(passN/done.length*100)+'%':'–')+'</div><div class="s">33 or more in every subject</div></div>'
+    +'<div class="tile"><div class="k">Topper</div><div class="v" style="font-size:20px;padding-top:6px">'+(top?esc(top.s.name):'–')+'</div><div class="s">'+(top?top.tot+'/500 · '+top.grade:'No marks yet')+'</div></div></section>';
+  var th='<th class="num">Rank</th><th class="num">Roll</th><th>Student</th>'+SUBJECTS.map(function(x){return '<th class="num">'+x+'</th>'}).join('')+'<th class="num">Total</th><th class="num">%</th><th>Grade</th><th>Result</th>';
+  var body=rows.map(function(r){
+    var cells;
+    if(R.edit){
+      var d=R.draft[r.s.id]||['','','','',''];
+      cells=SUBJECTS.map(function(sub,i){return '<td class="num"><input class="mk" type="number" min="0" max="100" inputmode="numeric" data-in="mark" data-id="'+r.s.id+'" data-i="'+i+'" value="'+esc(d[i])+'" aria-label="'+esc(r.s.name+' '+sub)+'"></td>'}).join('')+'<td colspan="4" class="muted">Calculated on save</td>';
+    }else if(r.m){
+      cells=r.m.map(function(m){return '<td class="num"'+(m<33?' style="color:var(--bad);font-weight:600"':'')+'>'+m+'</td>'}).join('')+'<td class="num"><b>'+r.tot+'</b></td><td class="num">'+r.pct.toFixed(1)+'</td><td>'+r.grade+'</td><td><span class="badge '+(r.pass?'b-ok':'b-bad')+'">'+(r.pass?'Pass':'Fail')+'</span></td>';
+    }else cells='<td colspan="9" class="muted">Marks not entered</td>';
+    return '<tr><td class="num">'+(r.m&&!R.edit?r.rank:'–')+'</td><td class="num">'+r.s.roll+'</td><td><b>'+esc(r.s.name)+'</b></td>'+cells+'</tr>';
+  }).join('');
+  return strip+'<section class="panel flush mt"><div class="tscroll"><table class="tbl" style="min-width:880px"><caption class="sr">Marks for '+esc(R.exam)+', class '+R.cls+'</caption><thead><tr>'+th+'</tr></thead><tbody>'+body+'</tbody></table></div></section>';
+}
+function viewResults(){
+  var R=UI.res,dis=R.edit?' disabled':'';
+  return vhead('Results','Marks out of 100 per subject. Grades follow the 9-point scale from A1 to E.',
+    R.edit?'<button class="btn" data-act="res-cancel">Cancel</button><button class="btn pri" data-act="res-save">Save marks</button>':'<button class="btn pri" data-act="res-edit">Enter marks</button>')
+  +'<section class="panel"><div class="filters">'
+  +fld('res-exam','Exam',sel('res-exam','',EXAMS,R.exam,'data-in="res-exam"'+dis))
+  +fld('res-cls','Class',sel('res-cls','',CLASSES.map(function(c){return [c,'Class '+c]}),R.cls,'data-in="res-cls"'+dis))
+  +'</div></section><div id="res-body" class="mt">'+resBody()+'</div>';
+}
+
+/* reports */
+var REPORTS={
+  strength:{title:'Class strength',build:function(){
+    var rows=CLASSES.map(function(c){var l=byClass(c),t=S.teachers.find(function(x){return x.cls===c});return [c,l.filter(function(s){return s.gender==='M'}).length,l.filter(function(s){return s.gender==='F'}).length,l.length,t?t.name:'Not assigned']});
+    return {cols:['Class','Boys','Girls','Total','Class teacher'],rows:rows,num:[1,2,3],note:S.students.length+' students on roll.'};
+  }},
+  attendance:{title:'Attendance below 75%',build:function(){
+    var rows=S.students.map(function(s){return {s:s,a:attStats(s.id)}}).filter(function(x){return x.a.t>0&&x.a.pct<75}).sort(function(x,y){return x.a.pct-y.a.pct}).map(function(x){return [x.s.name,x.s.cls,x.a.p,x.a.a,x.a.l,x.a.pct.toFixed(1)+'%']});
+    return {cols:['Student','Class','Present','Absent','Late','Attendance'],rows:rows,num:[2,3,4,5],empty:'No student is below 75% attendance.',note:'Based on '+Object.keys(S.attendance).length+' recorded days. Late counts as present.'};
+  }},
+  dues:{title:'Fee dues',build:function(){
+    var tot=0;
+    var rows=S.students.map(function(s){return {s:s,f:feeOf(s.id)}}).filter(function(x){return x.f.due>0}).sort(function(a,b){return b.f.due-a.f.due}).map(function(x){tot+=x.f.due;return [x.s.name,x.s.cls,x.s.guardian,x.s.phone,inr(x.f.total),inr(x.f.paid),inr(x.f.due)]});
+    return {cols:['Student','Class','Guardian','Phone','Total','Paid','Due'],rows:rows,num:[4,5,6],empty:'All fees are paid.',note:rows.length+' students owe '+inr(tot)+' in total.'};
+  }},
+  merit:{title:'Merit list',build:function(){
+    var e=UI.rep.exam,rows=[];
+    CLASSES.forEach(function(c){resultRows(e,c).filter(function(r){return r.m}).sort(function(a,b){return a.rank-b.rank}).slice(0,3).forEach(function(r){rows.push([c,r.rank,r.s.name,r.tot,r.pct.toFixed(1)+'%',r.grade])})});
+    return {cols:['Class','Rank','Student','Total /500','Percentage','Grade'],rows:rows,num:[1,3,4],empty:'No marks have been entered for '+e+'.',note:'Top three per class for '+e+'.'};
+  }}
+};
+function toCSV(b){
+  var q=function(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  return [b.cols].concat(b.rows).map(function(r){return r.map(q).join(',')}).join('\n');
+}
+function viewReports(){
+  var R=REPORTS[UI.rep.tab],b=R.build();
+  var tabs='<div class="tabs" role="group" aria-label="Report type">'+Object.keys(REPORTS).map(function(k){return '<button type="button" data-act="rep-tab" data-arg="'+k+'" aria-pressed="'+(UI.rep.tab===k)+'">'+REPORTS[k].title+'</button>'}).join('')+'</div>';
+  var table=b.rows.length?'<div class="tscroll"><table class="tbl rt"><caption class="sr">'+R.title+'</caption><thead><tr>'+b.cols.map(function(c,i){return '<th'+(b.num.indexOf(i)>-1?' class="num"':'')+'>'+c+'</th>'}).join('')+'</tr></thead><tbody>'
+    +b.rows.map(function(r){return '<tr>'+r.map(function(v,i){return '<td data-l="'+esc(b.cols[i])+'"'+(b.num.indexOf(i)>-1?' class="num"':'')+'>'+esc(v)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'
+    :'<div class="empty"><strong>'+esc(b.empty||'Nothing to show')+'</strong>This report fills in as records are added.</div>';
+  return vhead('Reports','Ready-made lists for the office. Copy any of them into Excel or Sheets.','<button class="btn pri" data-act="rep-copy">Copy as CSV</button>')
+  +tabs
+  +(UI.rep.tab==='merit'?'<div class="panel" style="margin-bottom:14px;max-width:320px">'+fld('rep-exam','Exam',sel('rep-exam','',EXAMS,UI.rep.exam,'data-in="rep-exam"'))+'</div>':'')
+  +'<section class="panel flush">'+table+'</section><p class="hint" style="margin-top:10px">'+esc(b.note||'')+'</p>';
+}
+
+/* settings */
+function viewSettings(){
+  return vhead('Settings','School details and sample data.')
+  +'<section class="panel narrow"><form data-form="settings" novalidate style="display:flex;flex-direction:column;gap:14px">'
+  +fld('set-school','School name',inp('set-school','school',S.settings.school,'maxlength="60" autocomplete="off"'))
+  +fld('set-session','Academic session',inp('set-session','session',S.settings.session,'maxlength="9" autocomplete="off"'))
+  +'<div class="err" role="alert"></div><div><button class="btn pri" type="submit">Save settings</button></div></form></section>'
+  +'<section class="panel narrow mt"><h2>Where the data lives</h2><p class="sub" style="margin:8px 0 14px">Records here stay in this browser only and do not sync to other devices. The production build keeps the same records in a MySQL database behind the Python backend, as set out in Hosting and Deployment.</p><button class="btn dng" data-act="reset">Reset sample data</button></section>';
+}
+
+/* ---------- shell ---------- */
+var VIEWS={dashboard:viewDashboard,students:viewStudents,teachers:viewTeachers,attendance:viewAttendance,fees:viewFees,results:viewResults,reports:viewReports,settings:viewSettings};
+function renderNav(){
+  $('#nav').innerHTML=NAV.map(function(n){return '<button class="nv" data-act="nav" data-arg="'+n[0]+'"'+(UI.view===n[0]?' aria-current="page"':'')+'>'+ico(n[0])+'<span>'+n[1]+'</span></button>'}).join('');
+  if(window.innerWidth<900){var c=$('#nav [aria-current]');if(c&&c.scrollIntoView)c.scrollIntoView({inline:'center',block:'nearest'})}
+}
+function render(){$('#main').innerHTML=VIEWS[UI.view]();renderNav();window.scrollTo(0,0)}
+function applySchool(){
+  document.querySelectorAll('.sch-name').forEach(function(e){e.textContent=S.settings.school});
+  var s=$('#sess');if(s)s.textContent='Session '+S.settings.session;
+}
+
+/* ---------- actions ---------- */
+var ACT={
+  nav:function(el){if(UI.res.edit){UI.res.edit=false}UI.view=el.dataset.arg;render()},
+  logout:function(){$('#app').hidden=true;$('#login').hidden=false;$('#l-pass').value='';window.scrollTo(0,0)},
+  close:closeModal,
+  'add-student':function(){openModal('Add student',studentForm(null))},
+  'open-student':function(el){var s=stu(el.dataset.id);if(s)openModal(s.name,profileHTML(s))},
+  'edit-student':function(el){var s=stu(el.dataset.id);if(s)openModal('Edit student',studentForm(s))},
+  'del-student':function(el){var s=stu(el.dataset.id);if(!s)return;openModal('Delete student?','<p>Delete <b>'+esc(s.name)+'</b> from class '+s.cls+'? Their attendance, fee and result records are removed too. This cannot be undone.</p><div class="actions"><button class="btn" data-act="close">Keep student</button><button class="btn dng" data-act="del-student-yes" data-id="'+s.id+'">Delete student</button></div>')},
+  'del-student-yes':function(el){
+    var id=el.dataset.id;S.students=S.students.filter(function(s){return s.id!==id});delete S.fees[id];
+    for(var d in S.attendance)delete S.attendance[d][id];
+    for(var e in S.results)delete S.results[e][id];
+    save();closeModal();refreshStudents();toast('Student deleted');
+  },
+  'add-teacher':function(){openModal('Add teacher',teacherForm(null))},
+  'edit-teacher':function(el){var t=S.teachers.find(function(x){return x.id===el.dataset.id});if(t)openModal('Edit teacher',teacherForm(t))},
+  'del-teacher':function(el){var t=S.teachers.find(function(x){return x.id===el.dataset.id});if(!t)return;openModal('Delete teacher?','<p>Remove <b>'+esc(t.name)+'</b> from the staff list?</p><div class="actions"><button class="btn" data-act="close">Cancel</button><button class="btn dng" data-act="del-teacher-yes" data-id="'+t.id+'">Delete teacher</button></div>')},
+  'del-teacher-yes':function(el){S.teachers=S.teachers.filter(function(t){return t.id!==el.dataset.id});save();closeModal();var l=$('#tch-list');if(l)l.innerHTML=teacherTable();var s=$('#tch-sub');if(s)s.textContent=S.teachers.length+' on staff';toast('Teacher deleted')},
+  'goto-att':function(el){UI.att.cls=el.dataset.arg;UI.att.date=WD;loadDraft();UI.view='attendance';render()},
+  'att-set':function(el){
+    UI.att.draft[el.dataset.id]=el.dataset.arg;UI.att.dirty=true;
+    var row=$('[data-row="'+el.dataset.id+'"]');
+    if(row)row.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.arg===el.dataset.arg))});
+    refreshAtt(false);
+  },
+  'att-all':function(){byClass(UI.att.cls).forEach(function(s){UI.att.draft[s.id]='P'});UI.att.dirty=true;refreshAtt(true)},
+  'att-save':function(){
+    var a=UI.att,l=byClass(a.cls);
+    if(parseISO(a.date).getDay()===0){toast('Sunday is a holiday. Pick another date.','bad');return}
+    if(a.date>today()){toast('You cannot mark attendance for a future date.','bad');return}
+    var miss=l.filter(function(s){return !a.draft[s.id]});
+    if(miss.length){toast('Mark '+miss.length+' more '+(miss.length>1?'students':'student')+' before saving.','bad');return}
+    S.attendance[a.date]=Object.assign(S.attendance[a.date]||{},a.draft);save();a.dirty=false;refreshAtt(false);toast('Attendance saved for class '+a.cls);
+  },
+  'fee-collect':function(el){var s=stu(el.dataset.id);if(s)openModal('Collect fee',collectForm(s))},
+  'fee-history':function(el){var s=stu(el.dataset.id);if(s)openModal('Receipts · '+s.name,historyHTML(s))},
+  'copy-receipt':function(el){var s=stu(el.dataset.id);if(!s)return;var p=feeOf(s.id).payments.find(function(x){return x.id===el.dataset.arg});if(p)copyText(receiptText(s,p),'Receipt copied')},
+  'res-edit':function(){
+    UI.res.edit=true;UI.res.draft={};
+    byClass(UI.res.cls).forEach(function(s){var m=(S.results[UI.res.exam]||{})[s.id];UI.res.draft[s.id]=m?m.map(String):['','','','','']});
+    render();
+  },
+  'res-cancel':function(){UI.res.edit=false;render()},
+  'res-save':function(){
+    var R=UI.res,errs=[],out={};
+    byClass(R.cls).forEach(function(s){
+      var d=R.draft[s.id]||[],filled=d.filter(function(v){return String(v).trim()!==''});
+      if(!filled.length)return;
+      if(filled.length<SUBJECTS.length){errs.push(s.name+': enter all '+SUBJECTS.length+' subjects.');return}
+      var nums=d.map(Number);
+      if(nums.some(function(n){return !Number.isInteger(n)||n<0||n>100})){errs.push(s.name+': marks must be whole numbers from 0 to 100.');return}
+      out[s.id]=nums;
+    });
+    if(errs.length){toast(errs[0]+(errs.length>1?' ('+(errs.length-1)+' more)':''),'bad');return}
+    S.results[R.exam]=S.results[R.exam]||{};
+    byClass(R.cls).forEach(function(s){if(out[s.id])S.results[R.exam][s.id]=out[s.id];else delete S.results[R.exam][s.id]});
+    save();R.edit=false;render();toast('Marks saved for class '+R.cls);
+  },
+  'rep-tab':function(el){UI.rep.tab=el.dataset.arg;render()},
+  'rep-copy':function(){copyText(toCSV(REPORTS[UI.rep.tab].build()),'CSV copied. Paste it into Excel or Sheets.')},
+  reset:function(){openModal('Reset sample data?','<p>This replaces every record in this browser with the original sample data. Changes you made will be lost.</p><div class="actions"><button class="btn" data-act="close">Cancel</button><button class="btn dng" data-act="reset-yes">Reset data</button></div>')},
+  'reset-yes':function(){S=seed();save();UI.stu={q:'',cls:'all'};UI.fee={q:'',cls:'all',st:'all'};UI.att={cls:'6-A',date:WD,draft:{},dirty:false};UI.res={exam:'Unit Test 1',cls:'6-A',edit:false,draft:{}};loadDraft();closeModal();applySchool();render();toast('Sample data restored')}
+};
+document.addEventListener('click',function(e){
+  if(e.target===$('#modal')){closeModal();return}
+  var el=e.target.closest('[data-act]');if(!el)return;
+  var h=ACT[el.dataset.act];if(h)h(el,e);
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
+
+var INP={
+  'stu-q':function(el){UI.stu.q=el.value;refreshStudents()},
+  'stu-cls':function(el){UI.stu.cls=el.value;refreshStudents()},
+  'fee-q':function(el){UI.fee.q=el.value;$('#fee-list').innerHTML=feeList()},
+  'fee-cls':function(el){UI.fee.cls=el.value;$('#fee-list').innerHTML=feeList()},
+  'fee-st':function(el){UI.fee.st=el.value;$('#fee-list').innerHTML=feeList()},
+  'att-cls':function(el){UI.att.cls=el.value;loadDraft();refreshAtt(true)},
+  'att-date':function(el){var v=el.value||WD;if(v>today())v=today();UI.att.date=v;loadDraft();refreshAtt(true)},
+  'res-exam':function(el){UI.res.exam=el.value;$('#res-body').innerHTML=resBody()},
+  'res-cls':function(el){UI.res.cls=el.value;$('#res-body').innerHTML=resBody()},
+  'rep-exam':function(el){UI.rep.exam=el.value;render()},
+  mark:function(el){var d=UI.res.draft[el.dataset.id];if(d)d[Number(el.dataset.i)]=el.value}
+};
+document.addEventListener('input',function(e){var el=e.target;if(el.dataset&&el.dataset.in&&INP[el.dataset.in])INP[el.dataset.in](el)});
+
+/* ---------- forms ---------- */
+var FORMS={
+  login:function(f){
+    var email=f.elements.email.value.trim().toLowerCase(),pass=f.elements.pass.value,a=ACCOUNT,err=[];
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))err.push('Enter a valid email address.');
+    if(!pass)err.push('Enter your password.');
+    if(err.length){showErr(f,err);return}
+    if(!window.crypto||!crypto.subtle){showErr(f,['This browser cannot check passwords securely. Try a newer browser.']);return}
+    sha(a.salt+pass).then(function(h){
+      if(email===a.email&&h===a.hash)enterApp(email,f);
+      else showErr(f,['Email or password is wrong. Check both and try again.']);
+    });
+  },
+  student:function(f){
+    var d=Object.fromEntries(new FormData(f)),id=f.dataset.id,err=[];
+    var name=(d.name||'').trim(),roll=parseInt(d.roll,10);
+    if(name.length<2)err.push('Enter the student’s full name.');
+    if(!(roll>0))err.push('Roll number must be 1 or more.');
+    else if(S.students.some(function(s){return s.cls===d.cls&&s.roll===roll&&s.id!==id}))err.push('Roll '+roll+' is already taken in class '+d.cls+'.');
+    if(!d.dob)err.push('Select the date of birth.');
+    if(!(d.guardian||'').trim())err.push('Enter the guardian’s name.');
+    if(!/^[6-9]\d{9}$/.test(d.phone||''))err.push('Enter a 10-digit mobile number starting with 6, 7, 8 or 9.');
+    if(err.length){showErr(f,err);return}
+    if(id){
+      var s=stu(id);s.name=name;s.cls=d.cls;s.roll=roll;s.gender=d.gender;s.dob=d.dob;s.guardian=d.guardian.trim();s.phone=d.phone;
+      S.fees[id].total=FEE[s.cls];toast('Student updated');
+    }else{
+      var n=S.seq.stu++;
+      S.students.push({id:'s'+n,adm:'SPS-'+(1000+n),name:name,cls:d.cls,roll:roll,gender:d.gender,dob:d.dob,guardian:d.guardian.trim(),phone:d.phone});
+      S.fees['s'+n]={total:FEE[d.cls],payments:[]};toast(name+' added to class '+d.cls);
+    }
+    save();closeModal();refreshStudents();
+  },
+  teacher:function(f){
+    var d=Object.fromEntries(new FormData(f)),id=f.dataset.id,err=[];
+    if((d.name||'').trim().length<2)err.push('Enter the teacher’s full name.');
+    if(!/^[6-9]\d{9}$/.test(d.phone||''))err.push('Enter a 10-digit mobile number starting with 6, 7, 8 or 9.');
+    var other=d.cls&&S.teachers.find(function(t){return t.cls===d.cls&&t.id!==id});
+    if(other)err.push('Class '+d.cls+' already has a class teacher ('+other.name+').');
+    if(err.length){showErr(f,err);return}
+    if(id){var t=S.teachers.find(function(x){return x.id===id});t.name=d.name.trim();t.subject=d.subject;t.cls=d.cls;t.phone=d.phone;t.qual=(d.qual||'').trim();toast('Teacher updated')}
+    else{S.teachers.push({id:'t'+(S.seq.tch++),name:d.name.trim(),subject:d.subject,cls:d.cls,phone:d.phone,qual:(d.qual||'').trim()});toast('Teacher added')}
+    save();closeModal();var l=$('#tch-list');if(l)l.innerHTML=teacherTable();var sb=$('#tch-sub');if(sb)sb.textContent=S.teachers.length+' on staff';
+  },
+  collect:function(f){
+    var d=Object.fromEntries(new FormData(f)),s=stu(f.dataset.id),fo=feeOf(s.id),amt=Number(d.amount),err=[];
+    if(!Number.isInteger(amt)||amt<1)err.push('Enter the amount as a whole number of rupees.');
+    else if(amt>fo.due)err.push('The amount is more than the balance of '+inr(fo.due)+'.');
+    if(!d.date||d.date>today())err.push('Choose today’s date or an earlier one.');
+    if(err.length){showErr(f,err);return}
+    var p={id:'p'+(S.seq.pay++),rcpt:'R26-'+String(S.seq.rcpt++).padStart(4,'0'),date:d.date,amount:amt,mode:d.mode};
+    S.fees[s.id].payments.push(p);save();
+    var l=$('#fee-list');if(l)l.innerHTML=feeList();
+    openModal('Payment recorded',receiptHTML(s,p));
+  },
+  settings:function(f){
+    var d=Object.fromEntries(new FormData(f)),err=[];
+    if((d.school||'').trim().length<3)err.push('Enter the school name.');
+    if(!(d.session||'').trim())err.push('Enter the academic session, for example 2026–27.');
+    if(err.length){showErr(f,err);return}
+    S.settings.school=d.school.trim();S.settings.session=d.session.trim();save();applySchool();showErr(f,[]);toast('Settings saved');
+  }
+};
+document.addEventListener('submit',function(e){
+  var f=e.target;e.preventDefault();
+  if(f.dataset&&f.dataset.form&&FORMS[f.dataset.form])FORMS[f.dataset.form](f);
+});
+
+/* ---------- account (email and password) ---------- */
+/* To change the login: pick a new salt and password, compute SHA-256 of (salt + password), and paste email, salt and hash here. */
+var ACCOUNT={email:'admin@sunriseschool.in',salt:'5d1f0c7ab29e4c3815a60b7e',hash:'a2d5de4c1a996cd173ad2552cdc65629aec19ae916c7f85734fe858e12d31840'};
+function sha(text){
+  return crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)).then(function(buf){
+    return Array.from(new Uint8Array(buf)).map(function(x){return x.toString(16).padStart(2,'0')}).join('');
+  });
+}
+function enterApp(email,f){
+  showErr(f,[]);f.elements.pass.value='';
+  $('#who-mail').textContent=email;
+  $('#login').hidden=true;$('#app').hidden=false;UI.view='dashboard';render();
+}
+
+applySchool();loadDraft();
+})();
+</script>
+
+</body></html>
